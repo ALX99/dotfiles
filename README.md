@@ -4,6 +4,22 @@ this is my personal dotfiles repo. mostly a place to keep the config i use
 across machines, but there are a few aliases and scripts in here that might be
 useful to you as well.
 
+## Installing and checking
+
+`mise run install` restows the dotfiles into your home directory. Stow conflicts
+stop installation before skill links are changed. Existing unmanaged skills are
+kept; the installer reports name collisions rather than replacing them.
+
+Run `mise run check` for shell linting. To test the installer and Herdr Git
+plugin in temporary directories, run `python3 -B -m unittest discover -s tests`
+with Git and GNU Stow installed.
+
+## Herdr Git status
+
+Startup and workspace focus fetch upstream refs without changing the checkout.
+Use the workspace action **Update checkout from upstream** to fast-forward or
+rebase. If a rebase conflicts, Git leaves it for you to resolve or abort.
+
 ## Pi settings
 
 `home/.pi/agent/settings.json` installs to `~/.pi/agent/settings.json` through

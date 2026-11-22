@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch upstream refs and safely pull open checkouts.
-
-The plugin refreshes the focused workspace whenever focus changes, and every
-open workspace once at startup. A repository is fetched once, then its
-checkout advances onto the tracking branch: fast-forward when possible,
-otherwise a rebase of the local commits. Git enforces safety per operation
-rather than the plugin pre-checking the worktree, so uncommitted work rides
-along: a fast-forward refuses when it would overwrite a local change, and a
-rebase carries it in an autostash. A checkout only moves when the update
-applies cleanly; conflicting rebases, autostash conflicts, and in-progress
-operations are left alone and reported as skipped.
-"""
+"""Fetch upstream refs for Herdr's status; only update a checkout on request."""
 
 from __future__ import annotations
 
@@ -102,14 +91,19 @@ def operation_in_progress(repo: Path) -> str | None:
         if check.returncode == 0:
             name = ref.replace("_HEAD", "").lower().replace("_", " ")
             return f"{name} in progress"
-    for state in ("rebase-merge", "rebase-apply"):
+    for state, operation in (
+        ("rebase-merge", "rebase"),
+        ("rebase-apply", "rebase or am"),
+        ("BISECT_LOG", "bisect"),
+        ("sequencer", "cherry-pick or revert"),
+    ):
         resolved = git_run(
             repo, ["rev-parse", "--git-path", state], timeout=5
         )
         if resolved.returncode != 0:
             continue
         if (repo / resolved.stdout.strip()).exists():
-            return "rebase in progress"
+            return f"{operation} in progress"
     return None
 
 
@@ -202,18 +196,14 @@ def pull_checkout(repo: Path) -> str | None:
                 f"({', '.join(conflicted)})"
             )
         return None
-    git_run(repo, ["rebase", "--abort"], timeout=10)
     message = rebased.stderr.strip() or rebased.stdout.strip()
-    detail = shorten_error(message) if message else "automatic rebase failed"
-    return f"needs manual rebase ({detail})"
+    raise PluginError(shorten_error(message) if message else "rebase failed")
 
 
-def refresh(workspaces: Sequence[WorkspaceRef]) -> int:
+def refresh(workspaces: Sequence[WorkspaceRef], *, update_checkout: bool = False) -> int:
     failures: list[str] = []
     skipped: list[str] = []
     # Fetch state per shared repository: target -> failure message or None.
-    # Pulls run per checkout (each worktree tracks its own branch), while
-    # fetches are deduplicated per shared repository.
     fetched: dict[tuple[Path, str], str | None] = {}
     seen_checkouts: set[Path] = set()
 
@@ -247,7 +237,7 @@ def refresh(workspaces: Sequence[WorkspaceRef]) -> int:
                         fetched[target] = None
                 if fetched[target] is not None:
                     continue
-            reason = pull_checkout(repo)
+            reason = pull_checkout(repo) if update_checkout else None
         except (PluginError, OSError) as error:
             failures.append(f"{workspace.label}: {error}")
             continue
@@ -257,11 +247,11 @@ def refresh(workspaces: Sequence[WorkspaceRef]) -> int:
     details = failures + [f"skipped {entry}" for entry in skipped]
     if details:
         print("\n".join(details), file=sys.stderr)
-        return 1 if failures else 0
+        return 1
     return 0
 
 
-USAGE = "usage: refresh.py refresh-all | refresh-workspace"
+USAGE = "usage: refresh.py refresh-all | refresh-workspace | update-workspace"
 
 
 def main(argv: Sequence[str]) -> int:
@@ -272,11 +262,13 @@ def main(argv: Sequence[str]) -> int:
         raise PluginError(f"unexpected arguments: {' '.join(argv[1:])}")
 
     action = argv[0]
-    if action == "refresh-workspace":
+    if action in {"refresh-workspace", "update-workspace"}:
         workspace_id = workspace_id_from_context()
         if not workspace_id:
-            raise PluginError("workspace event did not include a workspace id")
-        return refresh([workspace_get(workspace_id)])
+            raise PluginError("workspace invocation did not include a workspace id")
+        return refresh(
+            [workspace_get(workspace_id)], update_checkout=action == "update-workspace"
+        )
     if action == "refresh-all":
         return refresh(workspace_list())
     raise PluginError(f"unknown action: {action}")

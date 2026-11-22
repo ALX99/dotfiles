@@ -1,0 +1,123 @@
+"""Isolated integration checks: python3 -m unittest discover -s tests."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parent.parent
+REFRESH = ROOT / "home/.config/herdr/plugins/git-main-status/refresh.py"
+
+
+class DotfilesTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.env = {
+            "PATH": os.defpath,
+            "HOME": str(self.home),
+            "XDG_CONFIG_HOME": str(self.home / ".config"),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_AUTHOR_NAME": "Test",
+            "GIT_AUTHOR_EMAIL": "test@example.invalid",
+            "GIT_COMMITTER_NAME": "Test",
+            "GIT_COMMITTER_EMAIL": "test@example.invalid",
+            "PYTHONDONTWRITEBYTECODE": "1",
+        }
+
+    def command(self, *args, cwd=ROOT, check=True):
+        result = subprocess.run(
+            args, cwd=cwd, env=self.env, text=True, capture_output=True, timeout=30
+        )
+        if check:
+            self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        return result
+
+    def git(self, directory, *args):
+        return self.command("git", *args, cwd=directory).stdout.strip()
+
+    def install(self, *, check=True):
+        stow = shutil.which("stow")
+        self.assertIsNotNone(stow, "installer tests require GNU Stow")
+        # Restrict the task's PATH so it cannot reach the user's Herdr server.
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        (bin_dir / "stow").symlink_to(stow)
+        self.env["PATH"] = f"{bin_dir}:{os.defpath}"
+        return self.command("bash", ".mise/tasks/install", check=check)
+
+    def test_stow_conflict_leaves_skills_untouched(self):
+        skills = self.home / ".agents/skills"
+        skills.mkdir(parents=True)
+        stale = skills / "retired-test-skill"
+        stale.symlink_to(ROOT / "home/.agents/skills/retired-test-skill")
+        (self.home / ".bashrc").write_text("unmanaged dotfile\n")
+
+        result = self.install(check=False)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(stale.is_symlink())
+        self.assertFalse((skills / "review").exists())
+
+    def test_install_preserves_unmanaged_skills_and_prunes_owned_links(self):
+        skills = self.home / ".agents/skills"
+        local_skill = skills / "review/local.txt"
+        local_skill.parent.mkdir(parents=True)
+        local_skill.write_text("unmanaged skill\n")
+        foreign = skills / "foreign"
+        foreign.symlink_to(self.root / ROOT.name / "unrelated")
+        stale = skills / "retired-test-skill"
+        stale.symlink_to(ROOT / "home/.agents/skills/retired-test-skill")
+
+        self.install()
+
+        self.assertEqual(local_skill.read_text(), "unmanaged skill\n")
+        self.assertTrue(foreign.is_symlink())
+        self.assertFalse(stale.is_symlink())
+        self.assertEqual((skills / "go-code").resolve(), ROOT / "home/.agents/skills/go-code")
+
+    def test_refresh_fetches_without_updating_checkout(self):
+        upstream = self.root / "upstream"
+        upstream.mkdir()
+        self.git(upstream, "init", "-b", "main")
+        self.git(upstream, "commit", "--allow-empty", "-m", "initial")
+        checkout = self.root / "checkout"
+        self.command("git", "clone", str(upstream), str(checkout))
+        old_head = self.git(checkout, "rev-parse", "HEAD")
+        self.git(upstream, "commit", "--allow-empty", "-m", "upstream change")
+        new_head = self.git(upstream, "rev-parse", "HEAD")
+        workspace = {"workspace_id": "test", "worktree": {"checkout_path": str(checkout)}}
+        herdr = self.root / "herdr"
+        herdr.write_text(
+            "#!/bin/sh\n"
+            "case $2 in\n"
+            f"  get) cat <<'JSON'\n{json.dumps({'result': {'workspace': workspace}})}\nJSON\n    ;;\n"
+            f"  list) cat <<'JSON'\n{json.dumps({'result': {'workspaces': [workspace]}})}\nJSON\n    ;;\n"
+            "  *) exit 1 ;;\nesac\n"
+        )
+        herdr.chmod(0o700)
+        self.env.update(HERDR_BIN_PATH=str(herdr), HERDR_WORKSPACE_ID="test")
+
+        for action in ("refresh-workspace", "refresh-all"):
+            with self.subTest(action=action):
+                self.git(checkout, "update-ref", "refs/heads/main", old_head)
+                self.git(checkout, "update-ref", "refs/remotes/origin/main", old_head)
+                self.command(sys.executable, REFRESH, action)
+                self.assertEqual(self.git(checkout, "rev-parse", "origin/main"), new_head)
+                self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), old_head)
+
+        self.git(checkout, "bisect", "start", "--no-checkout", new_head, old_head)
+        result = self.command(sys.executable, REFRESH, "update-workspace", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), old_head)
+
+        self.git(checkout, "bisect", "reset")
+        self.command(sys.executable, REFRESH, "update-workspace")
+        self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), new_head)

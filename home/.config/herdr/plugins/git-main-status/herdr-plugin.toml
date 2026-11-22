@@ -1,15 +1,20 @@
 id = "dotfiles.git-main-status"
 name = "Git main status"
-version = "0.1.0"
+version = "0.2.0"
 min_herdr_version = "0.7.0"
-description = "Fetch upstream refs and safely pull open worktrees for Herdr's native status"
+description = "Fetch upstream refs for Herdr's status and update a checkout on request"
 platforms = ["macos", "linux"]
 
 [[startup]]
 command = ["python3", "refresh.py", "refresh-all"]
 
-# Interactive creation and worktree opens focus the new workspace, so one
-# hook covers all of them; extra hooks would race each other on one repo.
+[[actions]]
+id = "update"
+title = "Update checkout from upstream"
+contexts = ["workspace"]
+command = ["python3", "refresh.py", "update-workspace"]
+
+# Opening a worktree also focuses it, so one fetch hook covers both.
 [[events]]
 on = "workspace.focused"
 command = ["python3", "refresh.py", "refresh-workspace"]

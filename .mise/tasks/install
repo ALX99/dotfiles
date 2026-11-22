@@ -5,143 +5,62 @@ shopt -s nullglob
 
 repo_dir=$(git rev-parse --show-toplevel)
 
-in_list() {
-  case " $2 " in
-  *" $1 "*) return 0 ;;
-  esac
-  return 1
-}
-
-# Guard against rm -rf escapes: only bare top-level skill names qualify.
-is_prunable_name() {
-  case "$1" in
-  "" | .* | */*) return 1 ;;
-  esac
-  return 0
-}
+repo_skills="$repo_dir/home/.agents/skills"
 
 is_repo_managed_link() {
-  local link="$1" target repo_name
+  local link=$1 target
   [[ -L $link ]] || return 1
-  target=$(readlink "$link")
-  repo_name=${repo_dir##*/}
-  [[ $target == "$repo_dir/"* || $target == "$repo_name/"* || $target == *"/$repo_name/"* ]]
-}
-
-# Skills owned by this repository (directory names under home/.agents/skills).
-repo_skill_list=""
-for skill_dir in "$repo_dir"/home/.agents/skills/*/; do
-  [[ -d $skill_dir ]] || continue
-  repo_skill_list="$repo_skill_list $(basename "$skill_dir")"
-done
-
-# Skills this repo owned at some point but no longer does (renamed/removed).
-# Derived from history, so there is no manifest to keep in sync. Anything
-# else in ~/.agents/skills belongs to another tool and is left alone.
-retired_skill_list=""
-if retired_names=$(git -C "$repo_dir" log --format= --name-only -- 'home/.agents/skills/*' 2>/dev/null | awk -F/ 'NF>4 {print $4}' | grep -v '^$' | sort -u); then
-  while IFS= read -r name; do
-    if [[ -n $name ]] && ! in_list "$name" "$repo_skill_list"; then
-      retired_skill_list="$retired_skill_list $name"
-    fi
-  done <<<"$retired_names"
-fi
-
-kept_external_list=""
-pruned_list=""
-
-record_kept() {
-  in_list "$1" "$kept_external_list" || kept_external_list="$kept_external_list $1"
-}
-
-record_pruned() {
-  in_list "$1" "$pruned_list" || pruned_list="$pruned_list $1"
+  target=$(readlink "$link") || return 1
+  [[ ${target%/} == "$repo_skills/${link##*/}" ]]
 }
 
 sync_agents_skills() {
   local agents_dir="$HOME/.agents/skills"
   mkdir -p "$agents_dir"
 
-  local link link_name skill_dir skill_name link_path entry entry_name
-  # Drop symlinks left behind by renamed/removed repo skills.
-  while IFS= read -r -d '' link; do
-    link_name=$(basename "$link")
-    if is_repo_managed_link "$link" && ! in_list "$link_name" "$repo_skill_list"; then
+  local link skill_dir skill_name
+  for link in "$agents_dir"/*; do
+    if is_repo_managed_link "$link" && [[ ! -d "$repo_skills/${link##*/}" ]]; then
       printf 'Removing stale repo skill link: %s -> %s\n' "$link" "$(readlink "$link")"
-      record_pruned "$link_name"
       rm -f "$link"
     fi
-  done < <(find "$agents_dir" -mindepth 1 -maxdepth 1 -type l -print0 2>/dev/null)
-
-  # Every repo skill must be a directory symlink into the repo, so dotfile
-  # edits take effect. Anything else at that path is replaced.
-  for skill_dir in "$repo_dir"/home/.agents/skills/*/; do
-    [[ -d $skill_dir ]] || continue
-    skill_name=$(basename "$skill_dir")
-    link_path="$agents_dir/$skill_name"
-    if [[ -L $link_path && $(readlink "$link_path") == "$skill_dir" ]]; then
-      continue
-    fi
-    if [[ -e $link_path || -L $link_path ]]; then
-      printf 'Replacing with repo symlink: %s\n' "$link_path"
-      rm -rf "$link_path"
-    fi
-    printf 'Linking: %s -> %s\n' "$link_path" "$skill_dir"
-    ln -s "$skill_dir" "$link_path"
   done
 
-  # Remove leftovers of renamed/removed repo skills. Everything else —
-  # skills installed by other tools, manual links — is left alone.
-  while IFS= read -r -d '' entry; do
-    entry_name=$(basename "$entry")
-    is_prunable_name "$entry_name" || continue
-    in_list "$entry_name" "$repo_skill_list" && continue
-    if in_list "$entry_name" "$retired_skill_list"; then
-      # A foreign link reusing a retired name is still the owner's; keep it.
-      if [[ -L $entry ]] && ! is_repo_managed_link "$entry"; then
-        record_kept "$entry_name"
-        continue
-      fi
-      printf 'Removing retired skill: %s\n' "$entry"
-      record_pruned "$entry_name"
-      rm -rf "$entry"
-    else
-      record_kept "$entry_name"
+  for skill_dir in "$repo_skills"/*/; do
+    skill_name=$(basename "$skill_dir")
+    link="$agents_dir/$skill_name"
+    if is_repo_managed_link "$link"; then
+      continue
     fi
-  done < <(find "$agents_dir" -mindepth 1 -maxdepth 1 -print0 2>/dev/null)
+    if [[ -e $link || -L $link ]]; then
+      printf 'Skipping unmanaged agent skill: %s\n' "$link" >&2
+      continue
+    fi
+    printf 'Linking: %s -> %s\n' "$link" "$skill_dir"
+    ln -s "$skill_dir" "$link"
+  done
 }
 
 sync_claude_skills() {
   local agents_dir="$HOME/.agents/skills" claude_dir="$HOME/.claude/skills"
   mkdir -p "$claude_dir"
 
-  local link name target target_name src src_name link_path link_target
-  # Drop mirror links whose agents counterpart is gone, and stale
-  # repo-managed links for removed skills.
-  while IFS= read -r -d '' link; do
-    name=$(basename "$link")
+  local link name target src src_name link_path link_target
+  for link in "$claude_dir"/*; do
+    [[ -L $link ]] || continue
+    name=${link##*/}
     target=$(readlink "$link")
-    if is_repo_managed_link "$link"; then
-      if ! in_list "$name" "$repo_skill_list"; then
-        printf 'Removing stale repo skill link: %s -> %s\n' "$link" "$target"
-        record_pruned "$name"
-        rm -f "$link"
-      fi
-    elif [[ $target == "../../.agents/skills/"* ]]; then
-      target_name=$(basename "$target")
-      if ! is_prunable_name "$target_name" || [[ ! -e "$agents_dir/$target_name" ]]; then
-        printf 'Removing orphaned Claude skill link: %s -> %s\n' "$link" "$target"
-        record_pruned "$name"
-        rm -f "$link"
-      fi
+    if { is_repo_managed_link "$link" && [[ ! -d "$repo_skills/$name" ]]; } ||
+      [[ $target == "../../.agents/skills/$name" && ! -e "$agents_dir/$name" ]]; then
+      printf 'Removing stale Claude skill link: %s -> %s\n' "$link" "$target"
+      rm -f "$link"
     fi
-  done < <(find "$claude_dir" -mindepth 1 -maxdepth 1 -type l -print0 2>/dev/null)
+  done
 
   # Mirror every agents skill; never replace real entries owned by other tools.
   for src in "$agents_dir"/*; do
     [[ -d $src ]] || continue
     src_name=$(basename "$src")
-    is_prunable_name "$src_name" || continue
     link_path="$claude_dir/$src_name"
     link_target="../../.agents/skills/$src_name"
     if [[ -L $link_path && $(readlink "$link_path") == "$link_target" ]]; then
@@ -156,39 +75,42 @@ sync_claude_skills() {
   done
 }
 
-sync_cursor_rule() {
-  local rule_dir="$HOME/.cursor/rules" rule="$HOME/.cursor/rules/general.mdc"
-  local marker='<!-- Managed by dotfiles: mise run install -->' tmp
-  mkdir -p "$rule_dir"
-  if [[ -e $rule || -L $rule ]]; then
-    if [[ -L $rule || ! -f $rule ]] || ! grep -Fxq "$marker" "$rule"; then
-      printf 'Refusing to overwrite unmanaged Cursor rule: %s\n' "$rule" >&2
+cursor_dir="$HOME/.cursor/rules"
+cursor_rule="$cursor_dir/general.mdc"
+cursor_marker='<!-- Managed by dotfiles: mise run install -->'
+
+check_cursor_rule() {
+  if [[ -e $cursor_rule || -L $cursor_rule ]]; then
+    if [[ -L $cursor_rule || ! -f $cursor_rule ]] || ! grep -Fxq "$cursor_marker" "$cursor_rule"; then
+      printf 'Refusing to overwrite unmanaged Cursor rule: %s\n' "$cursor_rule" >&2
       return 1
     fi
   fi
-  tmp=$(mktemp "$rule_dir/.general.mdc.XXXXXX")
+}
+
+sync_cursor_rule() {
+  local tmp
+  check_cursor_rule
+  mkdir -p "$cursor_dir"
+  tmp=$(mktemp "$cursor_dir/.general.mdc.XXXXXX")
   if ! {
-    printf '%s\n' '---' 'alwaysApply: true' '---' '' "$marker"
+    printf '%s\n' '---' 'alwaysApply: true' '---' '' "$cursor_marker"
     cat "$repo_dir/home/.agents/AGENTS.md"
   } >"$tmp"; then
     rm -f "$tmp"
     return 1
   fi
-  mv -f "$tmp" "$rule"
+  mv -f "$tmp" "$cursor_rule"
 }
 
-mkdir -p "$HOME/.config" "$HOME/.local" "$HOME/.agents/skills" "$HOME/.claude/skills"
-
-sync_agents_skills
-
+check_cursor_rule
+# Stow checks for conflicts before applying its plan. Run it before updating
+# skill links so a rejected restow leaves the skill directories untouched.
 stow --dir "$repo_dir" --target "$HOME" --restow home
 
+sync_agents_skills
 sync_claude_skills
 sync_cursor_rule
-
-repo_skill_count=$(wc -w <<<"$repo_skill_list")
-printf 'Agent skills: %d repo-linked; external kept:%s; pruned:%s\n' \
-  "$repo_skill_count" "${kept_external_list:- none}" "${pruned_list:- none}"
 
 if command -v herdr >/dev/null 2>&1 &&
   [[ -d "$HOME/.config/herdr/plugins" ]]; then
