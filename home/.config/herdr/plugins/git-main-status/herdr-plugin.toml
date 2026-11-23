@@ -2,7 +2,7 @@ id = "dotfiles.git-main-status"
 name = "Git main status"
 version = "0.2.0"
 min_herdr_version = "0.7.0"
-description = "Fetch upstream refs for Herdr's status and update a checkout on request"
+description = "Fetch upstream refs and fast-forward clean checkouts on workspace focus"
 platforms = ["macos", "linux"]
 
 [[startup]]
@@ -14,7 +14,7 @@ title = "Update checkout from upstream"
 contexts = ["workspace"]
 command = ["python3", "refresh.py", "update-workspace"]
 
-# Opening a worktree also focuses it, so one fetch hook covers both.
+# Opening a worktree also focuses it.
 [[events]]
 on = "workspace.focused"
 command = ["python3", "refresh.py", "refresh-workspace"]

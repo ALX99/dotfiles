@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Fetch upstream refs for Herdr's status; only update a checkout on request."""
+"""Fetch upstream refs and fast-forward clean checkouts on workspace focus."""
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Sequence
+from typing import Literal, Sequence
 
 _SHARED = Path(__file__).resolve().parent.parent / "_shared"
 sys.path.insert(0, str(_SHARED))
@@ -138,16 +138,14 @@ def unmerged_paths(repo: Path) -> list[str]:
     return text.split() if text else []
 
 
-def pull_checkout(repo: Path) -> str | None:
+def pull_checkout(repo: Path, *, automatic: bool) -> str | None:
     """Advance one checkout onto its tracking branch when it is safe.
 
-    Returns None when the checkout was updated or there is nothing to do
-    (already current, no upstream, no commits yet). Returns a short reason
-    when it was left untouched and a human should look. Only hard failures
-    raise PluginError.
+    Automatic updates silently skip checkouts that are not safe to fast-forward.
+    Manual updates return a short reason if they need human attention.
     """
     if not git_text(repo, ["branch", "--show-current"]):
-        return "detached HEAD"
+        return None if automatic else "detached HEAD"
     if (
         git_text(repo, ["rev-parse", "--verify", "--symbolic-full-name", "@{u}"])
         is None
@@ -155,7 +153,7 @@ def pull_checkout(repo: Path) -> str | None:
         return None
     busy = operation_in_progress(repo)
     if busy is not None:
-        return busy
+        return None if automatic else busy
     if git_text(repo, ["rev-parse", "--verify", "HEAD"]) is None:
         return None
 
@@ -166,10 +164,24 @@ def pull_checkout(repo: Path) -> str | None:
     if behind == 0:
         return None
 
+    merge_args = ["merge", "--ff-only", "--quiet"]
+    if automatic:
+        if ahead:
+            return None
+        status = git_text(
+            repo,
+            ["status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none"],
+        )
+        if status is None:
+            raise PluginError("could not check working tree status")
+        if status:
+            return None
+        merge_args.append("--no-autostash")
+
     if ahead == 0:
         fast_forward = git_run(
             repo,
-            ["merge", "--ff-only", "--quiet", "@{u}"],
+            [*merge_args, "@{u}"],
             timeout=PULL_TIMEOUT_SECONDS,
         )
         if fast_forward.returncode != 0:
@@ -200,7 +212,9 @@ def pull_checkout(repo: Path) -> str | None:
     raise PluginError(shorten_error(message) if message else "rebase failed")
 
 
-def refresh(workspaces: Sequence[WorkspaceRef], *, update_checkout: bool = False) -> int:
+def refresh(
+    workspaces: Sequence[WorkspaceRef], *, update: Literal["focus", "manual"] | None = None
+) -> int:
     failures: list[str] = []
     skipped: list[str] = []
     # Fetch state per shared repository: target -> failure message or None.
@@ -237,7 +251,9 @@ def refresh(workspaces: Sequence[WorkspaceRef], *, update_checkout: bool = False
                         fetched[target] = None
                 if fetched[target] is not None:
                     continue
-            reason = pull_checkout(repo) if update_checkout else None
+            reason = None
+            if update == "manual" or (update == "focus" and remote is not None):
+                reason = pull_checkout(repo, automatic=update == "focus")
         except (PluginError, OSError) as error:
             failures.append(f"{workspace.label}: {error}")
             continue
@@ -267,7 +283,8 @@ def main(argv: Sequence[str]) -> int:
         if not workspace_id:
             raise PluginError("workspace invocation did not include a workspace id")
         return refresh(
-            [workspace_get(workspace_id)], update_checkout=action == "update-workspace"
+            [workspace_get(workspace_id)],
+            update="manual" if action == "update-workspace" else "focus",
         )
     if action == "refresh-all":
         return refresh(workspace_list())

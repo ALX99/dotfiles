@@ -83,7 +83,7 @@ class DotfilesTest(unittest.TestCase):
         self.assertFalse(stale.is_symlink())
         self.assertEqual((skills / "go-code").resolve(), ROOT / "home/.agents/skills/go-code")
 
-    def test_refresh_fetches_without_updating_checkout(self):
+    def test_workspace_focus_updates_only_clean_fast_forwards(self):
         upstream = self.root / "upstream"
         upstream.mkdir()
         self.git(upstream, "init", "-b", "main")
@@ -91,7 +91,9 @@ class DotfilesTest(unittest.TestCase):
         checkout = self.root / "checkout"
         self.command("git", "clone", str(upstream), str(checkout))
         old_head = self.git(checkout, "rev-parse", "HEAD")
-        self.git(upstream, "commit", "--allow-empty", "-m", "upstream change")
+        (upstream / "upstream.txt").write_text("upstream work\n")
+        self.git(upstream, "add", "upstream.txt")
+        self.git(upstream, "commit", "-m", "upstream change")
         new_head = self.git(upstream, "rev-parse", "HEAD")
         workspace = {"workspace_id": "test", "worktree": {"checkout_path": str(checkout)}}
         herdr = self.root / "herdr"
@@ -105,19 +107,37 @@ class DotfilesTest(unittest.TestCase):
         herdr.chmod(0o700)
         self.env.update(HERDR_BIN_PATH=str(herdr), HERDR_WORKSPACE_ID="test")
 
-        for action in ("refresh-workspace", "refresh-all"):
-            with self.subTest(action=action):
-                self.git(checkout, "update-ref", "refs/heads/main", old_head)
-                self.git(checkout, "update-ref", "refs/remotes/origin/main", old_head)
-                self.command(sys.executable, REFRESH, action)
-                self.assertEqual(self.git(checkout, "rev-parse", "origin/main"), new_head)
+        self.command(sys.executable, REFRESH, "refresh-all")
+        self.assertEqual(self.git(checkout, "rev-parse", "origin/main"), new_head)
+        self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), old_head)
+
+        local_file = checkout / "local.txt"
+        local_file.write_text("local work\n")
+        for staged in (False, True):
+            with self.subTest(staged=staged):
+                if staged:
+                    self.git(checkout, "add", "local.txt")
+                self.command(sys.executable, REFRESH, "refresh-workspace")
                 self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), old_head)
+                self.assertEqual(local_file.read_text(), "local work\n")
+        self.git(checkout, "reset", "--", "local.txt")
+        local_file.unlink()
+
+        self.git(checkout, "commit", "--allow-empty", "-m", "local change")
+        diverged_head = self.git(checkout, "rev-parse", "HEAD")
+        self.command(sys.executable, REFRESH, "refresh-workspace")
+        self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), diverged_head)
+        self.git(checkout, "reset", "--hard", old_head)
 
         self.git(checkout, "bisect", "start", "--no-checkout", new_head, old_head)
+        self.command(sys.executable, REFRESH, "refresh-workspace")
+        self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), old_head)
         result = self.command(sys.executable, REFRESH, "update-workspace", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), old_head)
 
         self.git(checkout, "bisect", "reset")
-        self.command(sys.executable, REFRESH, "update-workspace")
+        self.git(checkout, "update-ref", "refs/remotes/origin/main", old_head)
+        self.command(sys.executable, REFRESH, "refresh-workspace")
         self.assertEqual(self.git(checkout, "rev-parse", "HEAD"), new_head)
+        self.assertEqual((checkout / "upstream.txt").read_text(), "upstream work\n")

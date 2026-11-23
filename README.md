@@ -16,9 +16,11 @@ with Git and GNU Stow installed.
 
 ## Herdr Git status
 
-Startup and workspace focus fetch upstream refs without changing the checkout.
-Use the workspace action **Update checkout from upstream** to fast-forward or
-rebase. If a rebase conflicts, Git leaves it for you to resolve or abort.
+Startup only fetches upstream refs. Switching to a workspace fetches and then
+fast-forwards its checkout if it is clean and strictly behind its upstream.
+Automatic updates never rebase. Use the workspace action **Update checkout
+from upstream** to fast-forward or rebase manually. If a rebase conflicts,
+Git leaves it for you to resolve or abort.
 
 ## Pi settings
 
