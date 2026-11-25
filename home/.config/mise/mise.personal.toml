@@ -9,7 +9,7 @@ zig = { version = "latest", minimum_release_age = "1d" }
 
 # AI coding tools
 # Match the shorter release holdback used for shared harnesses.
-"npm:@earendil-works/pi-coding-agent" = { version = "latest", minimum_release_age = "1h", auto_update = "12h" }
+"npm:@earendil-works/pi-coding-agent" = { version = "latest", minimum_release_age = "1h" }
 opencode = { version = "latest", minimum_release_age = "1d", allow_builds = ["@opencode/cli"] }
 
 # Browser and agent tools
