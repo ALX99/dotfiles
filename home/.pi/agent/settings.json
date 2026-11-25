@@ -21,8 +21,8 @@
   },
   "packages": [
     "npm:@ff-labs/pi-fff",
-    "../../projects/mono/ai",
-    "npm:pi-autoresearch"
+    "npm:pi-autoresearch",
+    "../../projects/mono/packages/ai"
   ],
   "enabledModels": [
     "openai-codex/gpt-6-luna",
