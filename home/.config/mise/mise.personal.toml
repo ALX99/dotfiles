@@ -16,11 +16,6 @@ opencode = { version = "latest", minimum_release_age = "1d", allow_builds = ["@o
 # npm backend: `skills get` reads the package's version-matched skill-data/ tree,
 # which the aqua release asset (bare binary) does not ship.
 "npm:agent-browser" = "latest"
-# Lightpanda ships bare per-platform binaries named `lightpanda-<arch>-<os>`,
-# so `bin` gives the downloaded file its tool name. `latest` is avoided on
-# purpose: the repo's "Latest release" is the rolling `nightly` tag, whose
-# assets are re-uploaded every build and break checksum verification.
-"github:lightpanda-io/browser" = { version = "1", bin = "lightpanda" }
 
 # Language servers enabled in nvim/plugin/78_lsp.lua.
 # gopls and oxlint are already provided by the shared config.
