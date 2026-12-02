@@ -1,14 +1,14 @@
 ---
 name: end-state-refactor
-description: Simplify a function, change, or subsystem while preserving intended behavior. Use for everyday cleanup or deeper refactoring; no API change is required.
+description: Simplify existing code while preserving intended behavior. Use for everyday cleanup, removing unnecessary machinery, or reworking a prototype into maintainable code.
 disable-model-invocation: true
 ---
 
 # End-State Refactor
 
-Preserve intended behavior, not the current implementation. Write the direct version an experienced maintainer of the project's language and framework would choose. A reader should be able to follow the common path, see where failures go, and find the one place to change a rule. Use the stack's built-in behavior instead of recreating it. Keep an abstraction when it simplifies callers or keeps a design decision in one place; otherwise prefer plain code.
+Preserve the behavior people rely on, not the design you found. Aim for code where a maintainer can follow the common path, see how failures are handled, and find one place to change a rule.
 
-1. **Understand the work.** Read the target and its callers. Identify what must stay true. Trace state, effects, and failures only far enough to distinguish required behavior from accidental machinery.
-2. **Find the direct version.** How would you write this on the supported stack if the current helpers didn't exist? Before extracting a helper, ask whether the operation can disappear. Derive values from their owner instead of keeping copies in sync.
-3. **Make the smallest coherent change.** If a local edit solves the problem, stop there. If the complexity comes from a bad boundary, fix it and its affected callers within scope; don't polish the workaround. Remove superseded paths. Ask before breaking an external contract.
-4. **Verify the result.** Exercise the behavior at risk, run relevant checks, and reread the diff. What does the next maintainer no longer have to understand or keep in sync? Favor fewer lines when equally clear; don't compress readable code or rewrite what's already simple.
+1. **Trace the requirement.** Follow the affected behavior through its callers and tests. Trace state, effects, and failures only until you can distinguish what must happen from how it happens today.
+2. **Design from the behavior.** If this code didn't exist, how would you implement it with the project's supported language and framework? Before extracting a helper, ask whether the operation can disappear. For queues, caches, or synchronized copies, identify what the direct version would get wrong or make too slow. Measure a representative workload only when the result would change the choice.
+3. **Remove the cause.** If the direct version meets the need, use it and delete the superseded path. Fix affected callers within scope rather than wrapping a workaround. Keep an abstraction when it simplifies callers or gives a rule one owner. Ask before breaking an external contract.
+4. **Check the result.** Exercise the behavior most likely to regress and run the required checks. Judge the diff by what a maintainer no longer has to track, not just by lines removed. If the existing code is already the clearest correct version, leave it alone.
