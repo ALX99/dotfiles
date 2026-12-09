@@ -9,8 +9,6 @@ python = { version = "latest", minimum_release_age = "1d" }
 "npm:typescript" = "latest"
 "npm:oxlint" = "latest"
 
-# AI and agent tooling
-"llama.cpp" = { version = "latest", minimum_release_age = "1h" }
 # Harness releases are time-sensitive, so they take a 1h holdback instead of the
 # global 7d (`minimum_release_age` here overrides the `[settings]` default).
 "aqua:openai/codex" = { version = "latest", minimum_release_age = "1h", auto_update = "12h" }

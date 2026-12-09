@@ -7,10 +7,11 @@ rust = { version = "stable", minimum_release_age = "1d" }
 zig = { version = "latest", minimum_release_age = "1d" }
 "aqua:oven-sh/bun" = { version = "latest", minimum_release_age = "1d" }
 
-# AI coding tools
+# AI
 # Match the shorter release holdback used for shared harnesses.
 "npm:@earendil-works/pi-coding-agent" = { version = "latest", minimum_release_age = "1h" }
 opencode = { version = "latest", minimum_release_age = "1d", allow_builds = ["@opencode/cli"] }
+"llama.cpp" = { version = "latest", minimum_release_age = "1h" }
 
 # Browser and agent tools
 # npm backend: `skills get` reads the package's version-matched skill-data/ tree,
