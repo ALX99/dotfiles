@@ -19,10 +19,9 @@ map('n', '<C-d>', '<C-d>zz')
 map('n', '<C-u>', '<C-u>zz')
 
 -- pack
-map("n", "<leader>Pu", function() vim.pack.update() end, { desc = "vimpack update - code action to skip some" })
-map("n", "<leader>Pr", function() vim.pack.update(nil, { target = "lockfile", force = true }) end,
-  { desc = "vimpack update to lockfile versions" })
-map("n", "<leader>Pi", function() vim.pack.update(nil, { offline = true }) end, { desc = "vimpack info" })
+map("n", "<leader>Pu", "<cmd>packupdate<CR>", { desc = "Review plugin updates" })
+map("n", "<leader>Pr", "<cmd>packupdate! ++lockfile<CR>", { desc = "Restore locked plugin versions" })
+map("n", "<leader>Pi", "<cmd>packupdate ++offline<CR>", { desc = "Review cached plugin updates" })
 
 -- Windows
 if not vim.g.vscode then

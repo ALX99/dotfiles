@@ -24,14 +24,14 @@ local function enable_treesitter(buf, filetype)
 
   if vim.treesitter.query.get(lang, "indents") then
     -- indentation, provided by nvim-treesitter
-    vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    vim.bo[buf].indentexpr = require('nvim-treesitter').indentexpr
   end
 
   if vim.treesitter.query.get(lang, "folds") then
     -- folds, provided by Neovim
     for _, win in ipairs(vim.fn.win_findbuf(buf)) do
       vim.wo[win].foldmethod = "expr"
-      vim.wo[win].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+      vim.wo[win].foldexpr = vim.treesitter.foldexpr
     end
   end
 end

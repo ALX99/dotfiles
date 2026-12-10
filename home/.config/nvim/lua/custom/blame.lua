@@ -74,7 +74,8 @@ local function render(state, rows)
     width = math.max(width, vim.fn.strdisplaywidth(lines[i]))
   end
   local available = api.nvim_win_get_width(state.source) + api.nvim_win_get_width(state.win)
-  api.nvim_win_set_width(state.win, math.min(width + 1, math.max(20, math.floor(available * 0.45))))
+  local pane_width = math.min(width + 1, math.max(20, math.floor(available * 0.45)))
+  api.nvim_win_resize(state.win, pane_width, -1)
   state.rows = rows
   vim.bo[state.buf].modifiable = true
   api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
