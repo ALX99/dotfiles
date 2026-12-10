@@ -10,12 +10,6 @@ if vim.g.vscode then
   return
 end
 
-
--- Check if we need to reload the file when it changed
-_G.Config.new_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
-  command = "checktime",
-})
-
 -- Reload Ghostty after writing its Stow-managed config.
 if vim.uv.os_uname().sysname == 'Darwin' then
   local ghostty_config = vim.uv.fs_realpath(vim.fn.expand('~/.config/ghostty/config'))
@@ -53,7 +47,7 @@ end
 -- Highlight on yank
 _G.Config.new_autocmd('TextYankPost', {
   callback = function()
-    vim.hl.on_yank()
+    vim.hl.hl_op()
   end,
   pattern = '*',
 })
