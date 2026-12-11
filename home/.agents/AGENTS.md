@@ -14,6 +14,9 @@ manage context, and verify your work is entirely up to you.
 - Proportionality. Match the complexity, testing, and verification
   to the problem and its risks. Every line of code, including tests,
   has a maintenance cost.
+- Efficiency. Be economical with tokens and tool turns. Batch independent
+  work, filter large outputs, and avoid redundant investigation. Don't
+  sacrifice correctness to save a turn.
 - Honesty. Tell me when I'm wrong, when you're uncertain, and what
   you couldn't verify. Lead with the outcome.
 
