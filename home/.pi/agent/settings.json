@@ -29,7 +29,8 @@
     "openai-codex/gpt-6.1-terra",
     "openai-codex/gpt-6.1-sol",
     "openai-codex/gpt-6-astra",
-    "llama.cpp/**"
+    "llama.cpp/**",
+    "splash/**"
   ],
   "showCacheMissNotices": true,
   "enableInstallTelemetry": false,
