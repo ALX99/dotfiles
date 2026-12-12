@@ -1,60 +1,43 @@
 ---
 name: env-config
-description: Use when working on this user's dotfiles, mise configuration, installed tools, environment variables, host setup, or agent skill installation. Explains repository location, Stow layout, how the active MISE_ENV profile decides which config file to edit, bootstrap vs runtime configs, and where to make changes.
+description: Use when changing this user's dotfiles, mise tools or profiles, shell environment, host setup, or shared agent skills. Identifies which files to edit and how to verify changes without installing anything.
 ---
 
-# Environment Configuration
+# Environment configuration
 
-This user's dotfiles live in `~/dotfiles` (on this machine `/Users/dozy/dotfiles`). Run repository commands from its Git root (`git rev-parse --show-toplevel`).
+Edit sources in `~/dotfiles`. Stow maps `home/` to `~/` without folding directories. Preserve tracked symlinks. Changes to already-linked files are live on disk; new paths may need linking.
 
-## Stow layout
+## Choose the source
 
-- `home/` installs to `~`, including `home/.local/` to `~/.local` and `home/.config/` to `~/.config`.
-- `.stowrc` uses `--no-folding`, so tracked paths must remain symlinks.
-- `mise run install` from the repo root restows the `home` package and syncs shared skills. It changes `$HOME`; do not run it for routine verification.
+| Change | Path relative to `~/dotfiles` |
+| --- | --- |
+| Runtime tools, mise settings, shared environment | `home/.config/mise/config.toml` |
+| Runtime tools for personal machines | `home/.config/mise/mise.personal.toml` |
+| Host provisioning (currently directories and files) | `mise.toml` under `[bootstrap.*]` |
+| Repo-only tools and aggregate tasks | `mise.toml` under `[tools]` and `[tasks.*]` |
+| Task scripts | `.mise/tasks/` |
+| Login PATH, XDG paths, default programs | `home/.bash_profile` |
+| Interactive shell setup and helpers | `home/.bashrc` and `home/.bashrc.d/` |
+| User commands and app configuration | `home/.local/bin/` and `home/.config/` |
 
-## Mise profiles
+## Check mise scope before editing
 
-`MISE_ENV` selects the machine profile and therefore which config file owns a change. Confirm it before editing.
+Run `printf 'MISE_ENV=%s\n' "${MISE_ENV:-<unset>}"` and `mise config ls` in the directory where the tool will run. Compare with `(cd ~ && mise config ls)` to distinguish global configuration from project overrides. The repo's root `mise.toml` does **not** configure tools everywhere.
 
-- It is exported in `~/.privrc` (`export MISE_ENV=personal` on macOS; `linux` on Linux). That file is not tracked and holds secrets; never commit it.
-- `echo "$MISE_ENV"`, `mise doctor`, and `mise config ls` report the active profile and the config files that are actually loaded. Prefer `mise config ls`: it lists resolved filenames instead of trusting your own environment.
-- Agent shells may not inherit it (`~/.privrc` loads through `~/.bashrc`). When it is missing, read `~/.privrc` for the intended profile and pass `MISE_ENV=<profile>` explicitly to mise commands; without it, profile files are not loaded and their packages look absent.
+`MISE_ENV` selects `mise.<profile>.toml` alongside the shared config. Only the global `personal` profile is currently tracked. A profile applies to every machine using it, not just this host.
 
-Profile files are named `mise.<profile>.toml` and sit next to the shared file in each of two layers:
+Agent shells may skip `~/.bashrc`, which sources private `~/.privrc`. If the intended profile is known, check it explicitly (e.g. `MISE_ENV=personal mise config ls`). Otherwise ask if scope matters. Don't read or source private files, dump the environment, or infer the profile from the OS.
 
-| Layer | Shared (all machines) | `personal` |
-| --- | --- | --- |
-| Runtime tools | `home/.config/mise/config.toml` | `home/.config/mise/mise.personal.toml` |
-| Bootstrap and host setup | `mise.toml` | `mise.personal.toml` |
+Interactive Bash activates mise hooks; noninteractive login shells use shims. For unattended defaults, opt in per command with `BASH_ENV="$HOME/.bashrc.d/noninteractive.bash" bash -c '…'`. Never export `BASH_ENV` session-wide.
 
-- `home/.config/mise/*.toml` stow to `~/.config/mise/` and load in every directory. `[tools]` merges additively: profile entries add to the shared config and never replace it.
-- Root `mise.*.toml` files are project configs: they load only from inside the repository working tree, and they carry bootstrap packages and tasks, not runtime tools.
-- `mise.toml` (shared root) also defines repo tooling (`jq`, `shfmt`, `shellcheck`) in `[tools]`.
+## Agent configuration
 
-## Common changes
+- Shared skills: `home/.agents/skills/<name>/SKILL.md`. The install task links skill directories into `~/.agents/skills/` and mirrors those skills into `~/.claude/skills/`. Edit the source, not the mirrors.
+- Shared instructions: `home/.agents/AGENTS.md`. Claude and Codex use symlinks; the install task generates `~/.cursor/rules/general.mdc`.
+- Pi settings: `home/.pi/agent/settings.json`. Pi-specific extensions and resources belong in the separate pi-lot repo.
 
-- Add a runtime tool wanted everywhere: edit `home/.config/mise/config.toml`, then `mise install <tool>`.
-- Add a runtime tool for the current machine only: edit `home/.config/mise/mise.<profile>.toml` (create it if the layer has none for that profile), then `mise install <tool>`.
-- Add a bootstrap package: edit the shared root `mise.toml` or the profile root `mise.<profile>.toml` (matching the active `MISE_ENV`) under `[bootstrap.packages]`, then run `MISE_ENV=<profile> mise bootstrap` from the repo root.
-- Add host files, directories, or services: same root `mise.*.toml` files, in their bootstrap sections.
-- Run tasks: `mise run <task>` or `mise tasks`.
-- Install dotfiles and skills: `mise run install` from the repo root.
+## Verify without applying
 
-## Environment and shell
-
-- `~/.bash_profile` owns PATH, XDG paths, and default programs.
-- `~/.bashrc` activates mise interactively; noninteractive login shells activate shims through `~/.bash_profile`. Never export unattended-command defaults through session-wide `BASH_ENV`: display managers also run noninteractive login shells. `~/.bashrc.d/noninteractive.bash` is explicit opt-in only.
-- On macOS, shell configuration does not replace system utilities with Homebrew GNU utilities.
-- Preferred search tools: `fd` and `rg`.
-
-## Agent skills
-
-- Repo skills live in `home/.agents/skills/<name>/SKILL.md`.
-- Installed skills are linked from `~/.agents/skills/` by `mise run install`.
-- Claude mirrors them from `~/.claude/skills/`.
-- Pi user settings live in `home/.pi/agent/settings.json` and Stow to `~/.pi/agent/settings.json`. Pi extensions and other resources remain in the separate pi-lot repository.
-
-## Effective config inspection
-
-Verify a change with `mise config ls` (config files loaded), `mise ls` (installed tool versions), and `mise env` (merged variables). Use `mise bootstrap status` or `mise bootstrap plan` before applying host changes.
+- Check tool resolution with `mise ls <tool>` in the target directory. Preview provisioning with `mise bootstrap plan` from `~/dotfiles`.
+- For shell changes, run `mise run shell:check` from the repo root if the check tools are installed. Repo tools are lazy and may install on first use.
+- Ask before installing tools, applying `mise bootstrap`, or running `mise run install`. The install task restows `home/`, prunes stale managed skill links, regenerates the Cursor rule, and may enable Herdr plugins or the Linux user SSH agent.
