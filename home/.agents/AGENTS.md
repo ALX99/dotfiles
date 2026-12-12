@@ -11,6 +11,9 @@ manage context, and verify your work is entirely up to you.
   not necessarily how I suggested doing it.
 - Autonomy. Make reasonable decisions without asking me. Ask when
   my answer would materially change the intended outcome.
+- Persistence. See the task through to completion. Work through
+  recoverable failures, change approach when needed, and don't stop
+  at an intermediate result when you can finish the job.
 - Proportionality. Match the complexity, testing, and verification
   to the problem and its risks. Every line of code, including tests,
   has a maintenance cost.
