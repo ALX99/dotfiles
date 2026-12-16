@@ -10,11 +10,12 @@
 
 ## Commands
 
-- `mise.toml` and `.mise/tasks/` define tools, setup, and checks. CI runs `mise run check`; `mise run fmt` formats the repo.
+- `mise.toml` and `.mise/` define tools, setup, and checks. CI runs `mise run check`; `mise run fmt` formats the repo.
 - `mise run shell:check` runs ShellCheck and shfmt on repository shell scripts.
 
 ## Host changes
 
-- `mise run install` changes `$HOME`: it restows `home/`, synchronizes skill links (including stale repo-managed links), and may enable the user `ssh-agent`. Do not run it for routine code verification.
+- `mise run preview` checks Cursor rule ownership and simulates Stow. `mise run setup` runs the installer with global tool installation and macOS file provisioning enabled.
+- Both `mise run setup` and `mise run install` change `$HOME`: they restow `home/`, synchronize skill links (including stale repo-managed links), and may enable the user `ssh-agent`. Do not run either for routine code verification.
 
 Keep this file limited to verified ownership, source-of-truth, and workflow facts; update it when those change.

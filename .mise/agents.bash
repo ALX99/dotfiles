@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-#MISE description="Stow user dotfiles into $HOME and link shared agent skills"
-set -euo pipefail
-shopt -s nullglob
-
-repo_dir=$(git rev-parse --show-toplevel)
-
+# Sourced by the installer. Check ownership before Stow changes anything.
+# shellcheck disable=SC2154
 repo_skills="$repo_dir/home/.agents/skills"
 
 is_repo_managed_link() {
@@ -102,29 +98,3 @@ sync_cursor_rule() {
   fi
   mv -f "$tmp" "$cursor_rule"
 }
-
-check_cursor_rule
-# Stow checks for conflicts before applying its plan. Run it before updating
-# skill links so a rejected restow leaves the skill directories untouched.
-stow --dir "$repo_dir" --target "$HOME" --restow home
-
-sync_agents_skills
-sync_claude_skills
-sync_cursor_rule
-
-if command -v herdr >/dev/null 2>&1 &&
-  [[ -d "$HOME/.config/herdr/plugins" ]]; then
-  for plugin_dir in "$HOME/.config/herdr/plugins"/*/; do
-    [[ -f "$plugin_dir/herdr-plugin.toml" ]] || continue
-    herdr plugin link "$plugin_dir" --enabled >/dev/null
-  done
-fi
-
-if [[ $(uname) == Linux ]] &&
-  command -v systemctl >/dev/null 2>&1 &&
-  [[ -n ${XDG_RUNTIME_DIR:-} && -S "$XDG_RUNTIME_DIR/bus" ]] &&
-  systemctl --user show-environment >/dev/null 2>&1; then
-  systemctl --user enable --now ssh-agent
-fi
-
-printf 'User configuration completed.\n'

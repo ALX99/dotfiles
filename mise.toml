@@ -1,9 +1,6 @@
-# Base config, auto-loaded everywhere. Machine-specific packages layer in via
-# MISE_ENV-selected profile configs.
+# Repository setup and checks. Global tools live in home/.config/mise/.
 
 [bootstrap.directories]
-"~/.agents/skills" = {}
-"~/.claude/skills" = {}
 "~/Library/Keyboard Layouts" = { mode = "0700" }
 
 # After applying, enable under System Settings → Keyboard → Text Input → + → Others.
@@ -15,9 +12,22 @@
 "aqua:mvdan/sh" = { version = "latest", lazy = true, lazy_bins = ["shfmt"] }
 "aqua:koalaman/shellcheck" = { version = "latest", lazy = true, lazy_bins = ["shellcheck"] }
 
-# Task files live in .mise/tasks/: flat entry points (install),
-# subsystem tasks (shell:check), and internal formatter subtasks (fmt:shell).
-# Aggregate tasks (check, fmt) are defined here.
+# Setup installs global tools explicitly after Stow succeeds, never on preview.
+[settings]
+task.run_auto_install = false
+
+[tasks.setup]
+description = "Link dotfiles, install global tools and configure this machine"
+run = "bash .mise/install.bash setup"
+
+[tasks.install]
+description = "Restow dotfiles and refresh integrations without installing tools"
+run = "bash .mise/install.bash install"
+
+[tasks.preview]
+description = "Check the Cursor rule and simulate Stow without changing dotfiles"
+run = "bash .mise/install.bash preview"
+
 [tasks.check]
 description = "Run all repository checks"
 depends = ["shell:check"]

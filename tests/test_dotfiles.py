@@ -43,15 +43,49 @@ class DotfilesTest(unittest.TestCase):
     def git(self, directory, *args):
         return self.command("git", *args, cwd=directory).stdout.strip()
 
-    def install(self, *, check=True):
+    def install(self, mode="install", *, check=True):
         stow = shutil.which("stow")
         self.assertIsNotNone(stow, "installer tests require GNU Stow")
         # Restrict the task's PATH so it cannot reach the user's Herdr server.
         bin_dir = self.root / "bin"
         bin_dir.mkdir(exist_ok=True)
-        (bin_dir / "stow").symlink_to(stow)
+        if not (bin_dir / "stow").exists():
+            (bin_dir / "stow").symlink_to(stow)
         self.env["PATH"] = f"{bin_dir}:{os.defpath}"
-        return self.command("bash", ".mise/tasks/install", check=check)
+        return self.command("bash", ".mise/install.bash", mode, check=check)
+
+    def test_preview_detects_conflicts_without_writing(self):
+        self.install("preview")
+        self.assertEqual(list(self.home.iterdir()), [])
+        (self.home / ".bashrc").write_text("unmanaged\n")
+        self.assertNotEqual(self.install("preview", check=False).returncode, 0)
+
+    def test_setup_uses_linked_profile_before_enabling_plugins(self):
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        self.env["MISE_ENV"] = "personal"
+        mise = bin_dir / "mise"
+        mise.write_text("""#!/bin/sh
+set -eu
+case "$*" in
+  "-C $HOME install")
+    test -f "$HOME/.config/mise/mise.$MISE_ENV.toml"
+    touch "$HOME/installed" ;;
+  "-C $HOME which herdr")
+    test -f "$HOME/installed"
+    echo "$HOME/herdr" ;;
+  "bootstrap --only files") touch "$HOME/bootstrap" ;;
+  *) exit 1 ;;
+esac
+""")
+        mise.chmod(0o755)
+        herdr = self.home / "herdr"
+        herdr.write_text('#!/bin/sh\necho "$@" >> "$HOME/plugins"\n')
+        herdr.chmod(0o755)
+
+        self.install("setup")
+        self.assertIn("git-main-status/ --enabled", (self.home / "plugins").read_text())
+        self.assertEqual((self.home / "bootstrap").exists(), sys.platform == "darwin")
 
     def test_stow_conflict_leaves_skills_untouched(self):
         skills = self.home / ".agents/skills"

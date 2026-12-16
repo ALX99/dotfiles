@@ -15,7 +15,7 @@ Edit sources in `~/dotfiles`. Stow maps `home/` to `~/` without folding director
 | Runtime tools for personal machines | `home/.config/mise/mise.personal.toml` |
 | Host provisioning (currently directories and files) | `mise.toml` under `[bootstrap.*]` |
 | Repo-only tools and aggregate tasks | `mise.toml` under `[tools]` and `[tasks.*]` |
-| Task scripts | `.mise/tasks/` |
+| Task scripts | `.mise/tasks/`, `.mise/install.bash` and `.mise/agents.bash` |
 | Login PATH, XDG paths, default programs | `home/.bash_profile` |
 | Interactive shell setup and helpers | `home/.bashrc` and `home/.bashrc.d/` |
 | User commands and app configuration | `home/.local/bin/` and `home/.config/` |
@@ -38,6 +38,6 @@ Interactive Bash activates mise hooks; noninteractive login shells use shims. Fo
 
 ## Verify without applying
 
-- Check tool resolution with `mise ls <tool>` in the target directory. Preview provisioning with `mise bootstrap plan` from `~/dotfiles`.
+- Check tool resolution with `mise ls <tool>` in the target directory. Preview links with `mise run preview` and macOS provisioning with `mise bootstrap --only files --dry-run` from `~/dotfiles`.
 - For shell changes, run `mise run shell:check` from the repo root if the check tools are installed. Repo tools are lazy and may install on first use.
-- Ask before installing tools, applying `mise bootstrap`, or running `mise run install`. The install task restows `home/`, prunes stale managed skill links, regenerates the Cursor rule, and may enable Herdr plugins or the Linux user SSH agent.
+- Ask before installing tools, applying `mise bootstrap`, or running `mise run install` or `mise run setup`. Setup also installs global tools and applies macOS file provisioning. The install task restows `home/`, prunes stale managed skill links, regenerates the Cursor rule, and may enable Herdr plugins or the Linux user SSH agent.
