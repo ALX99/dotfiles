@@ -35,7 +35,7 @@ python = { version = "latest", minimum_release_age = "1d" }
 "aqua:BurntSushi/ripgrep" = "latest"
 
 # Editors, syntax tools, and terminals
-"aqua:neovim/neovim" = "latest"
+"aqua:neovim/neovim" = { version = "latest", minimum_release_age = "2d" }
 "aqua:tree-sitter/tree-sitter" = "latest"
 
 # Data and configuration tools

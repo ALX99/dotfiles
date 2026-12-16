@@ -56,7 +56,7 @@ local function mappings(client, buf)
     Snacks.picker.lsp_outgoing_calls({ layout = lsp_picker_layout, focus = "list" })
   end, { desc = "C[a]lls Outgoing" })
 
-  if client:supports_method('textDocument/inlayHint') then
+  if client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
     bmap('n', '<leader>th', function()
       local filter = { bufnr = buf }
       vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled(filter), filter)
@@ -73,7 +73,7 @@ end
 ---@param client vim.lsp.Client
 ---@param buf number
 local function highlight_references(client, buf)
-  if not client:supports_method('textDocument/documentHighlight') then return end
+  if not client:supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then return end
   if vim.b[buf].lsp_highlight_setup then return end
   vim.b[buf].lsp_highlight_setup = true
 
