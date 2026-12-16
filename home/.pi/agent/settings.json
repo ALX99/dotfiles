@@ -2,6 +2,9 @@
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "low",
+  "modelThinkingLevels": {
+    "llama.cpp/qwen4-swift": "high"
+  },
   "defaultProjectTrust": "always",
   "defaultTools": [
     "+codemode"
@@ -14,7 +17,7 @@
   "npmCommand": [
     "bun"
   ],
-  "lastChangelogVersion": "1.5.1",
+  "lastChangelogVersion": "1.10.0",
   "retry": {
     "maxRetries": 20,
     "enabled": true
@@ -28,24 +31,31 @@
     "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-6-luna",
     "openai-codex/gpt-6.1-terra",
-    "openai-codex/gpt-6.1-sol",
+    "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6-astra",
     "llama.cpp/**",
     "splash/**"
   ],
-  "showCacheMissNotices": true,
   "enableInstallTelemetry": false,
   "terminal": {
     "showTerminalProgress": true
   },
   "tuiMode": "fullscreen",
-  "hideThinkingBlock": true,
   "markdown": {
     "mermaid": "streaming"
   },
   "doubleEscapeAction": "tree",
   "fullscreenExitOutput": "transcript",
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-autoresearch\",\"scope\":\"user\"}": "1.9.0"
-  }
+    "{\"source\":\"npm:pi-autoresearch\",\"scope\":\"user\"}": "2.0.0"
+  },
+  "deviceId": "cc213861-fa81-4019-b244-3a3e24f8d5d6",
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true,
+    "reasoningDrops": true
+  },
+  "radiusIntroShown": true,
+  "hideThinkingBlock": false
 }

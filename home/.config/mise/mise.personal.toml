@@ -9,9 +9,10 @@ zig = { version = "latest", minimum_release_age = "1d" }
 
 # AI
 # Match the shorter release holdback used for shared harnesses.
-"npm:@earendil-works/pi-coding-agent" = { version = "latest", minimum_release_age = "1h" }
+"npm:@earendil-works/pi-coding-agent" = { version = "latest", minimum_release_age = "10m" }
 opencode = { version = "latest", minimum_release_age = "1d", allow_builds = ["@opencode/cli"] }
 "llama.cpp" = { version = "latest", minimum_release_age = "1h" }
+"pypi:huggingface-hub" = "2.4.0"
 
 # Browser and agent tools
 # npm backend: `skills get` reads the package's version-matched skill-data/ tree,
@@ -41,3 +42,7 @@ wrangler = { version = "latest", allow_builds = ["esbuild", "sharp", "workerd"] 
 
 # Terminal tools
 "npm:@kitlangton/terminal-control-darwin-arm64" = "latest"
+
+yt-dlp = "latest"
+deno = "latest"
+java = "latest"
