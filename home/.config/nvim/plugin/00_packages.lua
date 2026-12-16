@@ -5,7 +5,7 @@ function stable:has(version)
   return version ~= nil and version.prerelease == nil
 end
 
-local packages = {
+local libraries = {
   { src = 'https://github.com/nvim-mini/mini.nvim', version = stable },
 }
 
@@ -27,15 +27,30 @@ if not vim.g.vscode then
     end,
   })
 
-  vim.list_extend(packages, {
-    'https://github.com/nvim-treesitter/nvim-treesitter',
+  vim.list_extend(libraries, {
     'https://github.com/rebelot/kanagawa.nvim',
     'https://github.com/folke/flash.nvim',
-    { src = 'https://github.com/OXY2DEV/markview.nvim',  version = stable },
+  })
+end
+
+-- These packages expose Lua modules without startup scripts.
+vim.pack.add(libraries, { load = false })
+
+if not vim.g.vscode then
+  vim.pack.add({
+    'https://github.com/nvim-treesitter/nvim-treesitter',
     { src = 'https://github.com/dmtrKovalenko/fff.nvim', version = stable },
     { src = 'https://github.com/folke/snacks.nvim',      version = stable },
     { src = 'https://github.com/neovim/nvim-lspconfig',  version = 'master' },
   })
-end
 
-vim.pack.add(packages)
+  -- Keep :Markview and its completions available, but build highlights and
+  -- register rendering callbacks only when opening a supported document.
+  vim.pack.add({ { src = 'https://github.com/OXY2DEV/markview.nvim', version = stable } }, { load = false })
+  require('markview.commands').setup()
+  Config.new_autocmd('FileType', {
+    pattern = require('markview.spec').get({ 'preview', 'filetypes' }),
+    once = true,
+    callback = function() require('markview.autocmds').setup() end,
+  })
+end

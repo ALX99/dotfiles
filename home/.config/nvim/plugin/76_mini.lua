@@ -54,7 +54,6 @@ Config.new_autocmd({ 'BufEnter', 'InsertEnter' }, {
     end
   end,
 })
-vim.lsp.config('*', { capabilities = completion.get_lsp_capabilities() })
 
 -- Match Blink's Enter behavior without inserting a candidate while typing.
 vim.keymap.set('i', '<CR>', function()
