@@ -34,7 +34,7 @@ plugins, installs the Colemak-DH layout on macOS, and enables the SSH agent
 when a Linux user systemd session is available. Restart your shell afterward.
 Keep `MISE_ENV=personal` set in shells that should use the personal tools.
 
-After pulling, rerun setup for tool changes or use `mise run install` to
+After pulling, rerun setup for tool changes or use `mise run link` to
 refresh links and integrations without installing tools or the keyboard layout.
 Unmanaged skills are preserved. To preview the macOS layout separately, run
 `mise bootstrap --only files --dry-run`.
@@ -56,7 +56,7 @@ Git leaves it for you to resolve or abort.
 ## Pi settings
 
 `home/.pi/agent/settings.json` installs to `~/.pi/agent/settings.json` through
-`mise run install` (the Stow `home` package). Before the first install, back up
+`mise run link` (the Stow `home` package). Before the first install, back up
 and move aside any existing regular settings file; Stow will not overwrite it.
 Pi settings edits also update this tracked file through the symlink.
 Extensions and other Pi resources are managed separately in the pi-lot repository.

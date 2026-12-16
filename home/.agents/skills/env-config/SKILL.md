@@ -32,12 +32,12 @@ Interactive Bash activates mise hooks; noninteractive login shells use shims. Fo
 
 ## Agent configuration
 
-- Shared skills: `home/.agents/skills/<name>/SKILL.md`. The install task links skill directories into `~/.agents/skills/` and mirrors those skills into `~/.claude/skills/`. Edit the source, not the mirrors.
-- Shared instructions: `home/.agents/AGENTS.md`. Claude and Codex use symlinks; the install task generates `~/.cursor/rules/general.mdc`.
+- Shared skills: `home/.agents/skills/<name>/SKILL.md`. The link task links skill directories into `~/.agents/skills/` and mirrors those skills into `~/.claude/skills/`. Edit the source, not the mirrors.
+- Shared instructions: `home/.agents/AGENTS.md`. Claude and Codex use symlinks; the link task generates `~/.cursor/rules/general.mdc`.
 - Pi settings: `home/.pi/agent/settings.json`. Pi-specific extensions and resources belong in the separate pi-lot repo.
 
 ## Verify without applying
 
 - Check tool resolution with `mise ls <tool>` in the target directory. Preview links with `mise run preview` and macOS provisioning with `mise bootstrap --only files --dry-run` from `~/dotfiles`.
 - For shell changes, run `mise run shell:check` from the repo root if the check tools are installed. Repo tools are lazy and may install on first use.
-- Ask before installing tools, applying `mise bootstrap`, or running `mise run install` or `mise run setup`. Setup also installs global tools and applies macOS file provisioning. The install task restows `home/`, prunes stale managed skill links, regenerates the Cursor rule, and may enable Herdr plugins or the Linux user SSH agent.
+- Ask before installing tools, applying `mise bootstrap`, or running `mise run link` or `mise run setup`. Setup also installs global tools and applies macOS file provisioning. The link task restows `home/`, prunes stale managed skill links, regenerates the Cursor rule, and may enable Herdr plugins or the Linux user SSH agent.

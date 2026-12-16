@@ -43,7 +43,7 @@ class DotfilesTest(unittest.TestCase):
     def git(self, directory, *args):
         return self.command("git", *args, cwd=directory).stdout.strip()
 
-    def install(self, mode="install", *, check=True):
+    def install(self, mode="link", *, check=True):
         stow = shutil.which("stow")
         self.assertIsNotNone(stow, "installer tests require GNU Stow")
         # Restrict the task's PATH so it cannot reach the user's Herdr server.
@@ -86,6 +86,13 @@ esac
         self.install("setup")
         self.assertIn("git-main-status/ --enabled", (self.home / "plugins").read_text())
         self.assertEqual((self.home / "bootstrap").exists(), sys.platform == "darwin")
+
+    def test_link_recognizes_previous_cursor_marker(self):
+        rule = self.home / ".cursor/rules/general.mdc"
+        rule.parent.mkdir(parents=True)
+        rule.write_text("<!-- Managed by dotfiles: mise run install -->\n")
+        self.install()
+        self.assertIn("<!-- Managed by dotfiles -->", rule.read_text())
 
     def test_stow_conflict_leaves_skills_untouched(self):
         skills = self.home / ".agents/skills"

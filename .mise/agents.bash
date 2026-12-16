@@ -73,11 +73,12 @@ sync_claude_skills() {
 
 cursor_dir="$HOME/.cursor/rules"
 cursor_rule="$cursor_dir/general.mdc"
-cursor_marker='<!-- Managed by dotfiles: mise run install -->'
+cursor_marker='<!-- Managed by dotfiles -->'
+legacy_marker='<!-- Managed by dotfiles: mise run install -->'
 
 check_cursor_rule() {
   if [[ -e $cursor_rule || -L $cursor_rule ]]; then
-    if [[ -L $cursor_rule || ! -f $cursor_rule ]] || ! grep -Fxq "$cursor_marker" "$cursor_rule"; then
+    if [[ -L $cursor_rule || ! -f $cursor_rule ]] || ! grep -Fxq -e "$cursor_marker" -e "$legacy_marker" "$cursor_rule"; then
       printf 'Refusing to overwrite unmanaged Cursor rule: %s\n' "$cursor_rule" >&2
       return 1
     fi

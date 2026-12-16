@@ -16,14 +16,14 @@ source "$repo_dir/.mise/agents.bash"
 
 check_cursor_rule
 stow_args=(--dir "$repo_dir" --target "$HOME" --restow home)
-mode=${1:?expected preview, install or setup}
+mode=${1:?expected preview, link or setup}
 case $mode in
 preview)
   stow --simulate --verbose "${stow_args[@]}"
   exit 0
   ;;
 # A conflict must stop setup before pruning skills or installing tools.
-install | setup) stow "${stow_args[@]}" ;;
+link | setup) stow "${stow_args[@]}" ;;
 *) exit 2 ;;
 esac
 

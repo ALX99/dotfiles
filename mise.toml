@@ -20,9 +20,9 @@ task.run_auto_install = false
 description = "Link dotfiles, install global tools and configure this machine"
 run = "bash .mise/install.bash setup"
 
-[tasks.install]
+[tasks.link]
 description = "Restow dotfiles and refresh integrations without installing tools"
-run = "bash .mise/install.bash install"
+run = "bash .mise/install.bash link"
 
 [tasks.preview]
 description = "Check the Cursor rule and simulate Stow without changing dotfiles"
