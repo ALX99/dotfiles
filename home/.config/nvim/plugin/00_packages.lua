@@ -29,7 +29,6 @@ if not vim.g.vscode then
 
   vim.list_extend(libraries, {
     'https://github.com/rebelot/kanagawa.nvim',
-    'https://github.com/folke/flash.nvim',
   })
 end
 
