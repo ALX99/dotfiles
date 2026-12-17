@@ -9,11 +9,6 @@
       "rev": "bb85e4bfc8d89b0e62c8fa53ccdd13d12e2f77b3",
       "src": "https://github.com/rebelot/kanagawa.nvim"
     },
-    "markview.nvim": {
-      "rev": "49d2cf7ced872db74083a144ded1f94fe224d09a",
-      "src": "https://github.com/OXY2DEV/markview.nvim",
-      "version": ">=0.0.0"
-    },
     "mini.nvim": {
       "rev": "1345d191bb3da9c7b0e977f4387c5761f9bff68d",
       "src": "https://github.com/nvim-mini/mini.nvim",

@@ -42,14 +42,4 @@ if not vim.g.vscode then
     { src = 'https://github.com/folke/snacks.nvim',      version = stable },
     { src = 'https://github.com/neovim/nvim-lspconfig',  version = 'master' },
   })
-
-  -- Keep :Markview and its completions available, but build highlights and
-  -- register rendering callbacks only when opening a supported document.
-  vim.pack.add({ { src = 'https://github.com/OXY2DEV/markview.nvim', version = stable } }, { load = false })
-  require('markview.commands').setup()
-  Config.new_autocmd('FileType', {
-    pattern = require('markview.spec').get({ 'preview', 'filetypes' }),
-    once = true,
-    callback = function() require('markview.autocmds').setup() end,
-  })
 end
