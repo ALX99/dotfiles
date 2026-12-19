@@ -14,7 +14,6 @@ python = { version = "latest", minimum_release_age = "1d" }
 "aqua:openai/codex" = { version = "latest", minimum_release_age = "1h", auto_update = "12h" }
 "npm:skills" = "latest"
 "aqua:ogulcancelik/herdr" = "latest"
-"npm:@anthropic-ai/sandbox-runtime" = "latest"
 
 # Language and build tools
 # Go
