@@ -1,7 +1,7 @@
 {
   "plugins": {
     "fff.nvim": {
-      "rev": "95fd777c2529fc7b4d7572dabff64cc07268f2c5",
+      "rev": "a0ad633f6a2657752dab89b4819249a3115faaf6",
       "src": "https://github.com/dmtrKovalenko/fff.nvim",
       "version": ">=0.0.0"
     },
@@ -10,7 +10,7 @@
       "src": "https://github.com/rebelot/kanagawa.nvim"
     },
     "mini.nvim": {
-      "rev": "1345d191bb3da9c7b0e977f4387c5761f9bff68d",
+      "rev": "f611abdd2ce4fc5851ff971b914848c98054fe46",
       "src": "https://github.com/nvim-mini/mini.nvim",
       "version": ">=0.0.0"
     },
