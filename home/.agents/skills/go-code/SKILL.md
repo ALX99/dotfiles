@@ -1,6 +1,6 @@
 ---
 name: go-code
-description: Use for every task that writes, edits, reviews, designs, or tests Go code. Apply the user's Go style preferences and stable modern Go features supported by the module's Go version.
+description: Use when writing, editing, reviewing, designing, or testing Go code, or looking up Go packages, APIs, and module versions on pkg.go.dev.
 ---
 
 # Go Code
@@ -16,34 +16,16 @@ outdated patterns merely because nearby code uses them.
 - Verify version-sensitive APIs against installed documentation or official release notes. Installed documentation describes the installed toolchain, not necessarily the target version.
 - Consult [modern Go](references/MODERN_GO.md) when choosing version-sensitive helpers or deliberately modernizing code.
 
-## Navigation with `gopls`
+## Go tools
 
-Prefer `gopls` for definitions, references, implementations, and renames. Run it
-from the relevant module or workspace. Use text search for literal strings,
-configuration, and initial discovery, or when the workspace cannot load.
-Positions are `path/file.go:line:column` (1-based).
+- Use `gopls` in the module or workspace for definitions, references, implementations, and renames. Positions are `file.go:line:column` (1-based). Preview edits with `-diff`.
+- Use `go doc` for local APIs and `pkgsite-cli` for public packages on pkg.go.dev. Append `@version` to a package or module path to check a specific release.
 
 ```sh
-gopls definition ./internal/cache/cache.go:42:7
-gopls references ./internal/cache/cache.go:42:7
-gopls implementation ./internal/cache/cache.go:42:7
-gopls call_hierarchy ./internal/cache/cache.go:42:7
-gopls workspace_symbol -matcher=fuzzy Cache
-gopls symbols ./internal/cache/cache.go
-gopls check ./internal/cache/cache.go
+pkgsite-cli search uuid
+pkgsite-cli package -doc md -examples github.com/google/go-cmp/cmp
+pkgsite-cli module -versions golang.org/x/tools
 ```
-
-`references -declaration` includes the declaration. Output locations can be
-used directly in follow-up commands. Preview edits before applying them:
-
-```sh
-gopls rename -diff ./internal/cache/cache.go:42:7 NewName
-gopls imports -diff ./internal/cache/cache.go
-gopls codeaction -kind=quickfix -exec -diff ./internal/cache/cache.go
-```
-
-Use `-write` only when applying changes. Check the installed command's help if
-flags or available actions differ.
 
 ## Contracts and validation
 
