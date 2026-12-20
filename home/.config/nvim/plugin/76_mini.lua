@@ -62,11 +62,14 @@ vim.keymap.set('i', '<CR>', function()
 end, { expr = true, desc = 'Accept completion or insert newline' })
 require('mini.cmdline').setup({})
 require('mini.bracketed').setup({
+  multicursor = { suffix = '' }, -- Keep the built-in [m and ]m method motions.
   undo = { suffix = '' },
 })
 require('mini.trailspace').setup({})
 
 require('mini.extra').setup({})
+
+require('mini.statuscolumn').setup()
 
 local statusline = require('mini.statusline')
 statusline.setup({
