@@ -40,9 +40,6 @@ uv = "latest"
 # esbuild, sharp, and workerd need.
 wrangler = { version = "latest", allow_builds = ["esbuild", "sharp", "workerd"] }
 
-# Terminal tools
-"npm:@kitlangton/terminal-control-darwin-arm64" = "latest"
-
 yt-dlp = "latest"
 deno = "latest"
 java = "latest"
