@@ -28,7 +28,7 @@ if [[ $OSTYPE == darwin* ]]; then
   __path_add prepend /opt/homebrew/bin
 fi
 __path_add append \
-  "$HOME/go/bin" "$HOME/.cargo/bin" "$PNPM_HOME" "$PNPM_HOME/bin" \
+  "$HOME/go/bin" "$HOME/.cargo/bin" "$HOME/.blood/bin" "$PNPM_HOME" "$PNPM_HOME/bin" \
   "$HOME/.local/pipxbin" "$HOME/.orbstack/bin" "$HOME/.local/bin"
 unset -f __path_add
 
