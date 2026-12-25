@@ -20,13 +20,6 @@ local external_formatters = {
   end,
 }
 
-local function replace_buffer(buf, lines)
-  if #lines == 0 then return end
-  local view = vim.fn.winsaveview()
-  vim.api.nvim_buf_set_lines(buf, 0, -1, true, lines)
-  vim.fn.winrestview(view)
-end
-
 local function format_external(buf, command, notify)
   local executable = command[1]
   local path = vim.fn.exepath(executable)
@@ -41,14 +34,18 @@ local function format_external(buf, command, notify)
     return
   end
 
-  local input = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, true), '\n')
-  local output = vim.fn.systemlist(command, input)
+  local input = vim.api.nvim_buf_get_lines(buf, 0, -1, true)
+  local output = vim.fn.systemlist(command, table.concat(input, '\n'))
   if vim.v.shell_error ~= 0 then
     vim.notify(executable .. ' failed: ' .. table.concat(output, '\n'), vim.log.levels.ERROR)
     return
   end
 
-  replace_buffer(buf, output)
+  if #output == 0 or vim.deep_equal(input, output) then return end
+
+  local view = vim.fn.winsaveview()
+  vim.api.nvim_buf_set_lines(buf, 0, -1, true, output)
+  vim.fn.winrestview(view)
 end
 
 local function formatting_client(buf, notify)
